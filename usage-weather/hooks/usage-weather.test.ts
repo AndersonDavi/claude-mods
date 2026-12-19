@@ -66,6 +66,16 @@ describe('usage-weather', () => {
     expect(avisos).toEqual([])
   })
 
+  test('on the desktop the empty part of a bar is the same block, dimmed: no dotted ░', async ($, on) => {
+    motor(on, { actual: USO }, [])
+    await $.session.start(INICIO)
+    const desk = await $.ui.mount({ plugin: 'usage-weather', surface: 'desktop', component: 'AbovePrompt', props: PROPS(100) })
+    expect(await desk.find({ type: 'Text', text: /░/ })).toBeUndefined()
+    expect(await desk.find({ type: 'Text', text: /^█+$/ })).toBeDefined()
+    const term = await dibujar($)
+    expect(await term.find({ type: 'Text', text: /^░+$/ })).toBeDefined()
+  })
+
   test('the context bar shows the real percentage', async ($, on) => {
     motor(on, { actual: USO }, [])
     await $.session.start(INICIO)

@@ -13,7 +13,7 @@
 // command.run: /usage-weather [time zone] [language] [full|mini|off] | zones | languages
 
 import { atom, read, update } from 'claude-code'
-import type { EngineInterface, Register } from 'claude-code'
+import type { EngineInterface, Register, RenderChildren } from 'claude-code'
 
 import type { Acumulado, Ajustes, Idioma, Lectura, Limite, Modo, Muestra, Tema } from '../types'
 
@@ -673,16 +673,20 @@ export const register: Register = on => {
     const cinco = lims.find(l => l.kind === 'five_hour')
     const semana = lims.find(l => l.kind === 'seven_day')
 
+    // A narrow window wraps a row piece by piece: each piece keeps its words
+    // together ("Session 5h", "in 1h 56m") instead of breaking one per line.
+    const pieza = (...partes: RenderChildren[]) => <Box flexShrink={0}>{partes}</Box>
+    // The desktop draws ░ as a dotted block; there the empty part is the same
+    // block as the full one, dimmed, so the bar reads as one track.
+    const vacio = (n: number) => (e.surface === 'desktop' ? '█' : '░').repeat(n)
+
     if (aj.modo === 'mini') {
       return (
-        <Box flexDirection="row" paddingX={1}>
-          <Text {...estiloBanda} bold>{`${banda.icono} ${ahora.porcentaje}%`}</Text>
-          <Text dimColor>{' · '}</Text>
-          <Text {...pal.costo}>{`$${ahora.usd.toFixed(2)}`}</Text>
-          {cinco ? <Text dimColor>{' · 5h '}</Text> : null}
-          {cinco ? <Text {...colorUso(cinco.percentUsed)}>{`${Math.round(cinco.percentUsed)}%`}</Text> : null}
-          {semana ? <Text dimColor>{` · ${t.semanaCorta} `}</Text> : null}
-          {semana ? <Text {...colorUso(semana.percentUsed)}>{`${Math.round(semana.percentUsed)}%`}</Text> : null}
+        <Box flexDirection="row" flexWrap="wrap" paddingX={1}>
+          {pieza(<Text {...estiloBanda} bold>{`${banda.icono} ${ahora.porcentaje}%`}</Text>)}
+          {pieza(<Text dimColor>{' · '}</Text>, <Text {...pal.costo}>{`$${ahora.usd.toFixed(2)}`}</Text>)}
+          {cinco ? pieza(<Text dimColor>{' · 5h '}</Text>, <Text {...colorUso(cinco.percentUsed)}>{`${Math.round(cinco.percentUsed)}%`}</Text>) : null}
+          {semana ? pieza(<Text dimColor>{` · ${t.semanaCorta} `}</Text>, <Text {...colorUso(semana.percentUsed)}>{`${Math.round(semana.percentUsed)}%`}</Text>) : null}
         </Box>
       )
     }
@@ -695,32 +699,40 @@ export const register: Register = on => {
       const r = textoRitmo(l, muestras[l.kind], ahoraMs, t)
       const cuando = l.resetsAt ? textoReinicio(l, ahoraMs, t, aj.zona) : ''
       return (
-        <Box flexDirection="row">
-          <Text bold>{etiqueta(nombreLimite(l.kind, t), anchoEtiqueta)}</Text>
-          <Text {...color}>{'█'.repeat(n)}</Text>
-          <Text dimColor>{'░'.repeat(ANCHO_BARRA - n)}</Text>
-          <Text {...color} bold>{` ${Math.round(l.percentUsed)}%`}</Text>
-          <Text dimColor>{cuando ? `  ↻ ${cuando}` : ''}</Text>
-          {r && columnas >= 70 ? <Text {...nivel(r.nivel)}>{`  ${r.texto}`}</Text> : null}
+        <Box flexDirection="row" flexWrap="wrap">
+          {pieza(<Text bold>{etiqueta(nombreLimite(l.kind, t), anchoEtiqueta)}</Text>)}
+          {pieza(
+            <Text {...color}>{'█'.repeat(n)}</Text>,
+            <Text dimColor>{vacio(ANCHO_BARRA - n)}</Text>,
+            <Text {...color} bold>{` ${Math.round(l.percentUsed)}%`}</Text>,
+          )}
+          {cuando ? pieza(<Text dimColor>{`  ↻ ${cuando}`}</Text>) : null}
+          {r && columnas >= 70 ? pieza(<Text {...nivel(r.nivel)}>{`  ${r.texto}`}</Text>) : null}
         </Box>
       )
     }
 
     return (
       <Box flexDirection="column" paddingX={1}>
-        <Box flexDirection="row">
-          <Text {...estiloBanda} bold>{`${banda.icono} ${t.clima[banda.indice]} ${ahora.porcentaje}%`}</Text>
-          <Text dimColor>{` ${corto(ahora.tokens)}/${corto(ahora.ventana)}`}</Text>
-          {columnas >= 72 ? <Text {...estiloBanda}>{` ${'█'.repeat(llenosCtx)}`}</Text> : null}
-          {columnas >= 72 ? <Text dimColor>{'░'.repeat(ANCHO_BARRA - llenosCtx)}</Text> : null}
-          <Text dimColor>{' · '}</Text>
-          <Text {...pal.costo} bold>{`$${ahora.usd.toFixed(2)}`}</Text>
-          {delta >= 0.005 ? <Text {...pal.costo}>{` (+$${delta.toFixed(2)})`}</Text> : null}
-          <Text dimColor>{' · ⏱API '}</Text>
-          <Text {...pal.api}>{duracion(acc.duracionApiMs)}</Text>
-          <Text dimColor>{` · ${t.cache} `}</Text>
-          <Text {...estiloCache}>{cachePrincipal === null ? '—' : `${cachePrincipal}%`}</Text>
-          {ultimo !== null && cachePct !== null && ultimo !== cachePct ? <Text dimColor>{` Σ${cachePct}%`}</Text> : null}
+        <Box flexDirection="row" flexWrap="wrap">
+          {pieza(
+            <Text {...estiloBanda} bold>{`${banda.icono} ${t.clima[banda.indice]} ${ahora.porcentaje}%`}</Text>,
+            <Text dimColor>{` ${corto(ahora.tokens)}/${corto(ahora.ventana)}`}</Text>,
+          )}
+          {columnas >= 72
+            ? pieza(<Text {...estiloBanda}>{` ${'█'.repeat(llenosCtx)}`}</Text>, <Text dimColor>{vacio(ANCHO_BARRA - llenosCtx)}</Text>)
+            : null}
+          {pieza(
+            <Text dimColor>{' · '}</Text>,
+            <Text {...pal.costo} bold>{`$${ahora.usd.toFixed(2)}`}</Text>,
+            delta >= 0.005 ? <Text {...pal.costo}>{` (+$${delta.toFixed(2)})`}</Text> : null,
+          )}
+          {pieza(<Text dimColor>{' · ⏱API '}</Text>, <Text {...pal.api}>{duracion(acc.duracionApiMs)}</Text>)}
+          {pieza(
+            <Text dimColor>{` · ${t.cache} `}</Text>,
+            <Text {...estiloCache}>{cachePrincipal === null ? '—' : `${cachePrincipal}%`}</Text>,
+            ultimo !== null && cachePct !== null && ultimo !== cachePct ? <Text dimColor>{` Σ${cachePct}%`}</Text> : null,
+          )}
         </Box>
         {cinco ? filaLimite(cinco) : null}
         {semana ? filaLimite(semana) : null}
