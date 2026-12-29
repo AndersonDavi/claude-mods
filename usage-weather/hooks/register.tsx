@@ -19,7 +19,7 @@ import type { Acumulado, Ajustes, Idioma, Lectura, Limite, Modo, Muestra, Tema }
 
 const HISTORIAL = 12
 const ANCHO_BARRA = 10
-// Cells the three gauges need side by side.
+// Cells the three gauges need side by side with their notes; under this, the compact gauges.
 const ANCHO_MEDIDORES = 60
 const SESIONES_GUARDADAS = 30
 // Minimum data (ms) in a limit window before the pace is estimated.
@@ -713,14 +713,16 @@ export const register: Register = on => {
       )
     }
 
-    // Too narrow for three columns: the full view below, which wraps.
-    if (aj.modo === 'medidores' && columnas >= ANCHO_MEDIDORES) {
+    if (aj.modo === 'medidores') {
+      // Narrow: the same three gauges with short names, no notes and only the
+      // totals that matter, so the band stays two lines instead of growing.
+      const angosto = columnas < ANCHO_MEDIDORES
       const deEscritorio = e.surface === 'desktop'
       const alto = deEscritorio ? 0.3 : 1
       const medidores = [
         {
           clave: 'contexto',
-          nombre: `${banda.icono} ${t.contexto}`,
+          nombre: angosto ? banda.icono : `${banda.icono} ${t.contexto}`,
           pct: ahora.porcentaje,
           estilo: estiloBanda,
           nota: `${corto(ahora.tokens)}/${corto(ahora.ventana)}`,
@@ -731,7 +733,7 @@ export const register: Register = on => {
           const cuando = l.resetsAt ? horaReinicio(l, t, aj.zona) : ''
           return {
             clave: l.kind,
-            nombre: nombreLimite(l.kind, t),
+            nombre: angosto ? (l.kind === 'five_hour' ? '5h' : t.semanaCorta) : nombreLimite(l.kind, t),
             pct: Math.round(l.percentUsed),
             estilo: colorUso(l.percentUsed),
             nota: cuando ? `${t.reinicia} ${cuando}` : '',
@@ -752,7 +754,7 @@ export const register: Register = on => {
                 <Box width="100%" height={alto} backgroundColor={deEscritorio ? 'promptBorder' : 'userMessageBackground'}>
                   <Box width={`${Math.min(Math.max(m.pct, 0), 100)}%`} height={alto} backgroundColor={m.estilo.color ?? 'text'} />
                 </Box>
-                {m.alerta ? (
+                {angosto ? null : m.alerta ? (
                   <Text {...nivel(m.alerta.nivel)} wrap="truncate-end">{m.alerta.texto}</Text>
                 ) : (
                   <Text dimColor wrap="truncate-end">{m.nota}</Text>
@@ -760,17 +762,22 @@ export const register: Register = on => {
               </Box>
             ))}
           </Box>
+          {angosto
+            ? medidores.filter(m => m.alerta).map(m => (
+                <Text {...nivel(m.alerta!.nivel)} wrap="truncate-end">{`${m.nombre} ${m.alerta!.texto}`}</Text>
+              ))
+            : null}
           <Box flexDirection="row" justifyContent="space-between" alignItems="center">
           <Box flexDirection="row" flexWrap="wrap" flexShrink={1}>
             {pieza(
               <Text {...pal.costo} bold>{`$${ahora.usd.toFixed(2)}`}</Text>,
-              delta >= 0.005 ? <Text {...pal.costo}>{` (+$${delta.toFixed(2)})`}</Text> : null,
+              delta >= 0.005 && !angosto ? <Text {...pal.costo}>{` (+$${delta.toFixed(2)})`}</Text> : null,
             )}
             {pieza(
               <Text dimColor>{` · ${t.cache} `}</Text>,
               <Text {...estiloCache}>{cachePrincipal === null ? '—' : `${cachePrincipal}%`}</Text>,
             )}
-            {pieza(<Text dimColor>{' · API '}</Text>, <Text {...pal.api}>{duracion(acc.duracionApiMs)}</Text>)}
+            {angosto ? null : pieza(<Text dimColor>{' · API '}</Text>, <Text {...pal.api}>{duracion(acc.duracionApiMs)}</Text>)}
           </Box>
           {extra}
           </Box>

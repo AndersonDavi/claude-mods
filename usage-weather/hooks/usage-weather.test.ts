@@ -107,8 +107,19 @@ describe('usage-weather', () => {
       }
       expect(await ui.find({ type: 'Text', text: /[█░]/ })).toBeUndefined()
     }
-    // Too narrow for three columns: the full view.
-    expect(await (await dibujar($, 50)).find({ type: 'Text', text: 'Despejado 13%' })).toBeDefined()
+    // Narrow: the same gauges with short names, without notes, and never the full view.
+    for (const surface of ['terminal', 'desktop'] as const) {
+      for (const columnas of [59, 36, 24]) {
+        const ui = await $.ui.mount({ plugin: 'usage-weather', surface, component: 'AbovePrompt', props: PROPS(columnas) })
+        for (const texto of ['13%', '5h', '7%', '34%', '$1.73']) {
+          expect(await ui.find({ type: 'Text', text: texto })).toBeDefined()
+        }
+        for (const texto of ['Despejado', 'Contexto', 'Sesión 5h', '126.0k', 'reinicia', 'API']) {
+          expect(await ui.find({ type: 'Text', text: texto })).toBeUndefined()
+        }
+        expect(await ui.find({ type: 'Text', text: /[█░]/ })).toBeUndefined()
+      }
+    }
     // The localized word works, and the choice survives a restart.
     expect((await comando($, 'jauges')).text).toContain('Vista: medidores')
     await $.session.start(INICIO)
@@ -125,9 +136,11 @@ describe('usage-weather', () => {
     await $.session.start(INICIO)
     for (const vista of ['full', 'meters', 'mini']) {
       await comando($, vista)
-      const ui = await dibujar($)
-      expect(await ui.find({ type: 'Text', text: '$1.73' })).toBeDefined()
-      expect(await ui.findAll({ type: 'Text', text: 'OTRO MOD' })).toHaveLength(1)
+      for (const columnas of [100, 36]) {
+        const ui = await dibujar($, columnas)
+        expect(await ui.find({ type: 'Text', text: '$1.73' })).toBeDefined()
+        expect(await ui.findAll({ type: 'Text', text: 'OTRO MOD' })).toHaveLength(1)
+      }
     }
   })
 

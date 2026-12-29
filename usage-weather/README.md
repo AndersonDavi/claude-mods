@@ -12,7 +12,7 @@ Español: [README.es.md](README.es.md)
 
 ## What it shows
 
-By default, three gauges side by side (context, 5-hour and weekly limits), each with its bar and its reset, and one line below with cost, cache and API time. `/usage-weather full` switches to the three-row view of the picture above, described here:
+By default, three gauges side by side (context, 5-hour and weekly limits), each with its bar and its reset, and one line below with cost, cache and API time. In a narrow window the three gauges stay, with short names, and only cost and cache below. `/usage-weather full` switches to the three-row view of the picture above, described here:
 
 | Row | Content |
 |---|---|

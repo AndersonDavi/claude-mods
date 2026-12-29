@@ -12,7 +12,7 @@ English: [README.md](README.md)
 
 ## Qué muestra
 
-Por defecto, tres medidores lado a lado (contexto, sesión de 5 h y semana), cada uno con su barra y su reinicio, y debajo una línea con costo, caché y tiempo de API. `/usage-weather completo` cambia a la vista de tres filas de la imagen de arriba, que se describe aquí:
+Por defecto, tres medidores lado a lado (contexto, sesión de 5 h y semana), cada uno con su barra y su reinicio, y debajo una línea con costo, caché y tiempo de API. En una ventana angosta quedan los tres medidores con nombres cortos, el costo y la caché. `/usage-weather completo` cambia a la vista de tres filas de la imagen de arriba, que se describe aquí:
 
 | Fila | Contenido |
 |---|---|
