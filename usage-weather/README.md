@@ -49,7 +49,8 @@ Everything is one command. Words can come in any order; one unknown word changes
 /usage-weather Asia/Tokyo            time zone
 /usage-weather America/Bogota es     time zone + language
 /usage-weather synthwave             color theme
-/usage-weather mini                  one-row view (full | mini | off)
+/usage-weather mini                  one-row view (full | meters | mini | off)
+/usage-weather meters                three gauges side by side: context, 5-hour and weekly limits
 /usage-weather themes                list color themes
 /usage-weather test                  preview the theme: fake readings from calm to nearly full
 /usage-weather zones                 list time zones

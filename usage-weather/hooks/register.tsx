@@ -9,8 +9,8 @@
 // tool.call: times how long tools run in the main thread, to approximate API time.
 // turn.complete: accumulates API time and cache use, takes a reading, raises alerts.
 // session.measure: refreshes the plan limits live.
-// ui.render (AbovePrompt): 3 rows (full), 1 row (mini) or nothing (off).
-// command.run: /usage-weather [time zone] [language] [full|mini|off] | zones | languages
+// ui.render (AbovePrompt): 3 rows (full), three gauges side by side (meters), 1 row (mini) or nothing (off).
+// command.run: /usage-weather [time zone] [language] [full|meters|mini|off] | zones | languages
 
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, RenderChildren } from 'claude-code'
@@ -19,6 +19,8 @@ import type { Acumulado, Ajustes, Idioma, Lectura, Limite, Modo, Muestra, Tema }
 
 const HISTORIAL = 12
 const ANCHO_BARRA = 10
+// Cells the three gauges need side by side.
+const ANCHO_MEDIDORES = 60
 const SESIONES_GUARDADAS = 30
 // Minimum data (ms) in a limit window before the pace is estimated.
 const RITMO_MIN_MS = 5 * 60_000
@@ -56,6 +58,7 @@ interface Textos {
   lblZona: string
   lblVista: string
   lblTema: string
+  contexto: string
   vistas: Record<Modo, string>
   zonasNota: (iana: boolean) => string
   invalido: (t: string) => string
@@ -83,10 +86,11 @@ const IDIOMAS: Record<Idioma, Textos> = {
     lblZona: 'Zona horaria',
     lblVista: 'Vista',
     lblTema: 'Tema',
-    vistas: { completo: 'completo', mini: 'mini', oculto: 'oculto' },
+    contexto: 'Contexto',
+    vistas: { completo: 'completo', medidores: 'medidores', mini: 'mini', oculto: 'oculto' },
     zonasNota: iana => `También: UTC-5, +5:30${iana ? ' o cualquier nombre IANA (ej. Europe/Zurich)' : ''}`,
     invalido: t => `No reconozco "${t}". Prueba /usage-weather zonas o /usage-weather idiomas.`,
-    uso: 'Uso: /usage-weather [zona] [idioma] [completo|mini|oculto] [theme] · zonas · idiomas',
+    uso: 'Uso: /usage-weather [zona] [idioma] [completo|medidores|mini|oculto] [theme] · zonas · idiomas',
     sugerir: 'Para español:',
   },
   en: {
@@ -108,10 +112,11 @@ const IDIOMAS: Record<Idioma, Textos> = {
     lblZona: 'Time zone',
     lblVista: 'View',
     lblTema: 'Theme',
-    vistas: { completo: 'full', mini: 'mini', oculto: 'off' },
+    contexto: 'Context',
+    vistas: { completo: 'full', medidores: 'meters', mini: 'mini', oculto: 'off' },
     zonasNota: iana => `Also: UTC-5, +5:30${iana ? ', or any IANA name (e.g. Europe/Zurich)' : ''}`,
     invalido: t => `Unrecognized "${t}". Try /usage-weather zones or /usage-weather languages.`,
-    uso: 'Usage: /usage-weather [timezone] [language] [full|mini|off] [theme] · zones · languages',
+    uso: 'Usage: /usage-weather [timezone] [language] [full|meters|mini|off] [theme] · zones · languages',
     sugerir: 'For English:',
   },
   pt: {
@@ -133,10 +138,11 @@ const IDIOMAS: Record<Idioma, Textos> = {
     lblZona: 'Fuso horário',
     lblVista: 'Vista',
     lblTema: 'Tema',
-    vistas: { completo: 'completo', mini: 'mini', oculto: 'oculto' },
+    contexto: 'Contexto',
+    vistas: { completo: 'completo', medidores: 'medidores', mini: 'mini', oculto: 'oculto' },
     zonasNota: iana => `Também: UTC-5, +5:30${iana ? ' ou qualquer nome IANA (ex.: Europe/Zurich)' : ''}`,
     invalido: t => `Não reconheço "${t}". Tente /usage-weather zonas ou /usage-weather idiomas.`,
-    uso: 'Uso: /usage-weather [fuso] [idioma] [completo|mini|oculto] [theme] · zonas · idiomas',
+    uso: 'Uso: /usage-weather [fuso] [idioma] [completo|medidores|mini|oculto] [theme] · zonas · idiomas',
     sugerir: 'Para português:',
   },
   fr: {
@@ -158,10 +164,11 @@ const IDIOMAS: Record<Idioma, Textos> = {
     lblZona: 'Fuseau horaire',
     lblVista: 'Affichage',
     lblTema: 'Thème',
-    vistas: { completo: 'complet', mini: 'mini', oculto: 'masqué' },
+    contexto: 'Contexte',
+    vistas: { completo: 'complet', medidores: 'jauges', mini: 'mini', oculto: 'masqué' },
     zonasNota: iana => `Aussi : UTC-5, +5:30${iana ? ', ou tout nom IANA (ex. Europe/Zurich)' : ''}`,
     invalido: t => `"${t}" non reconnu. Essayez /usage-weather zones ou /usage-weather languages.`,
-    uso: 'Usage : /usage-weather [fuseau] [langue] [complet|mini|masqué] [theme] · zones · languages',
+    uso: 'Usage : /usage-weather [fuseau] [langue] [complet|jauges|mini|masqué] [theme] · zones · languages',
     sugerir: 'En français :',
   },
   de: {
@@ -183,10 +190,11 @@ const IDIOMAS: Record<Idioma, Textos> = {
     lblZona: 'Zeitzone',
     lblVista: 'Ansicht',
     lblTema: 'Design',
-    vistas: { completo: 'voll', mini: 'mini', oculto: 'aus' },
+    contexto: 'Kontext',
+    vistas: { completo: 'voll', medidores: 'balken', mini: 'mini', oculto: 'aus' },
     zonasNota: iana => `Auch: UTC-5, +5:30${iana ? ' oder jeder IANA-Name (z. B. Europe/Zurich)' : ''}`,
     invalido: t => `"${t}" nicht erkannt. Versuche /usage-weather zones oder /usage-weather languages.`,
-    uso: 'Nutzung: /usage-weather [zeitzone] [sprache] [voll|mini|aus] [theme] · zones · languages',
+    uso: 'Nutzung: /usage-weather [zeitzone] [sprache] [voll|balken|mini|aus] [theme] · zones · languages',
     sugerir: 'Auf Deutsch:',
   },
   zh: {
@@ -208,10 +216,11 @@ const IDIOMAS: Record<Idioma, Textos> = {
     lblZona: '时区',
     lblVista: '视图',
     lblTema: '主题',
-    vistas: { completo: '完整', mini: '迷你', oculto: '隐藏' },
+    contexto: '上下文',
+    vistas: { completo: '完整', medidores: '仪表', mini: '迷你', oculto: '隐藏' },
     zonasNota: iana => `也可用：UTC-5、+5:30${iana ? '，或任意 IANA 名称（如 Europe/Zurich）' : ''}`,
     invalido: t => `无法识别 "${t}"。试试 /usage-weather zones 或 /usage-weather languages。`,
-    uso: '用法：/usage-weather [时区] [语言] [完整|mini|隐藏] [theme] · zones · languages',
+    uso: '用法：/usage-weather [时区] [语言] [完整|仪表|mini|隐藏] [theme] · zones · languages',
     sugerir: '中文：',
   },
   ja: {
@@ -233,10 +242,11 @@ const IDIOMAS: Record<Idioma, Textos> = {
     lblZona: 'タイムゾーン',
     lblVista: '表示',
     lblTema: 'テーマ',
-    vistas: { completo: 'フル', mini: 'ミニ', oculto: '非表示' },
+    contexto: 'コンテキスト',
+    vistas: { completo: 'フル', medidores: 'メーター', mini: 'ミニ', oculto: '非表示' },
     zonasNota: iana => `他に：UTC-5、+5:30${iana ? '、または任意の IANA 名 (例 Europe/Zurich)' : ''}`,
     invalido: t => `"${t}" を認識できません。/usage-weather zones か /usage-weather languages を試してください。`,
-    uso: '使い方：/usage-weather [タイムゾーン] [言語] [フル|mini|非表示] [theme] · zones · languages',
+    uso: '使い方：/usage-weather [タイムゾーン] [言語] [フル|メーター|mini|非表示] [theme] · zones · languages',
     sugerir: '日本語は：',
   },
   ko: {
@@ -258,10 +268,11 @@ const IDIOMAS: Record<Idioma, Textos> = {
     lblZona: '시간대',
     lblVista: '보기',
     lblTema: '테마',
-    vistas: { completo: '전체', mini: '미니', oculto: '숨김' },
+    contexto: '컨텍스트',
+    vistas: { completo: '전체', medidores: '미터', mini: '미니', oculto: '숨김' },
     zonasNota: iana => `또는: UTC-5, +5:30${iana ? ', 또는 모든 IANA 이름 (예: Europe/Zurich)' : ''}`,
     invalido: t => `"${t}"을(를) 인식하지 못했습니다. /usage-weather zones 또는 /usage-weather languages 를 시도해 보세요.`,
-    uso: '사용법: /usage-weather [시간대] [언어] [전체|mini|숨김] [theme] · zones · languages',
+    uso: '사용법: /usage-weather [시간대] [언어] [전체|미터|mini|숨김] [theme] · zones · languages',
     sugerir: '한국어:',
   },
 }
@@ -276,6 +287,7 @@ const ALIAS_IDIOMA: Record<string, Idioma> = {
 // Words that pick a view; the localized names of every language are added below.
 const MODOS: Record<string, Modo> = {
   full: 'completo', completo: 'completo', on: 'completo', show: 'completo',
+  meters: 'medidores', gauges: 'medidores',
   mini: 'mini',
   off: 'oculto', oculto: 'oculto', hidden: 'oculto', hide: 'oculto',
 }
@@ -483,7 +495,7 @@ function ajustesValidos(x: unknown): Ajustes | undefined {
   const a = x as Partial<Ajustes>
   const zona = typeof a.zona === 'string' ? resolverZona(a.zona) : undefined
   if (!a.idioma || !(a.idioma in IDIOMAS) || !zona) return undefined
-  const modo: Modo = a.modo === 'mini' || a.modo === 'oculto' ? a.modo : 'completo'
+  const modo: Modo = a.modo === 'medidores' || a.modo === 'mini' || a.modo === 'oculto' ? a.modo : 'completo'
   const tema = typeof a.tema === 'string' ? resolverTema(a.tema) ?? 'default' : 'default'
   return { modo, idioma: a.idioma, zona, tema }
 }
@@ -509,7 +521,7 @@ export const register: Register = on => {
     const result = await next(e)
     await $.command.register({
       name: 'usage-weather',
-      description: 'Usage weather bar: /usage-weather [timezone] [language] [theme] [full|mini|off]',
+      description: 'Usage weather bar: /usage-weather [timezone] [language] [theme] [full|meters|mini|off]',
     })
     const guardado = ajustesValidos(await $.store.get('ajustes'))
     const inicial: Ajustes = guardado ?? {
@@ -691,6 +703,68 @@ export const register: Register = on => {
       )
     }
 
+    // Too narrow for three columns: the full view below, which wraps.
+    if (aj.modo === 'medidores' && columnas >= ANCHO_MEDIDORES) {
+      const deEscritorio = e.surface === 'desktop'
+      const alto = deEscritorio ? 0.3 : 1
+      const medidores = [
+        {
+          clave: 'contexto',
+          nombre: `${banda.icono} ${t.contexto}`,
+          pct: ahora.porcentaje,
+          estilo: estiloBanda,
+          nota: `${corto(ahora.tokens)}/${corto(ahora.ventana)}`,
+          alerta: undefined as { texto: string; nivel: 'ok' | 'warn' | 'bad' } | undefined,
+        },
+        ...[cinco, semana].filter(l => l !== undefined).map(l => {
+          const r = textoRitmo(l, muestras[l.kind], ahoraMs, t)
+          const cuando = l.resetsAt ? horaReinicio(l, t, aj.zona) : ''
+          return {
+            clave: l.kind,
+            nombre: nombreLimite(l.kind, t),
+            pct: Math.round(l.percentUsed),
+            estilo: colorUso(l.percentUsed),
+            nota: cuando ? `${t.reinicia} ${cuando}` : '',
+            // Only a pace that fills the window early is worth the room.
+            alerta: r && r.nivel !== 'ok' ? r : undefined,
+          }
+        }),
+      ]
+      return (
+        <Box flexDirection="column" paddingX={1} gap={deEscritorio ? 'xs' : 0}>
+          <Box flexDirection="row" justifyContent="space-between">
+            {medidores.map(m => (
+              <Box key={m.clave} flexDirection="column" width={`${Math.floor(100 / medidores.length) - 2}%`} gap={deEscritorio ? 'xs' : 0}>
+                <Box flexDirection="row" justifyContent="space-between">
+                  <Text wrap="truncate-end">{m.nombre}</Text>
+                  <Text {...m.estilo} bold>{`${m.pct}%`}</Text>
+                </Box>
+                <Box width="100%" height={alto} backgroundColor={deEscritorio ? 'promptBorder' : 'userMessageBackground'}>
+                  <Box width={`${Math.min(Math.max(m.pct, 0), 100)}%`} height={alto} backgroundColor={m.estilo.color ?? 'text'} />
+                </Box>
+                {m.alerta ? (
+                  <Text {...nivel(m.alerta.nivel)} wrap="truncate-end">{m.alerta.texto}</Text>
+                ) : (
+                  <Text dimColor wrap="truncate-end">{m.nota}</Text>
+                )}
+              </Box>
+            ))}
+          </Box>
+          <Box flexDirection="row" flexWrap="wrap">
+            {pieza(
+              <Text {...pal.costo} bold>{`$${ahora.usd.toFixed(2)}`}</Text>,
+              delta >= 0.005 ? <Text {...pal.costo}>{` (+$${delta.toFixed(2)})`}</Text> : null,
+            )}
+            {pieza(
+              <Text dimColor>{` · ${t.cache} `}</Text>,
+              <Text {...estiloCache}>{cachePrincipal === null ? '—' : `${cachePrincipal}%`}</Text>,
+            )}
+            {pieza(<Text dimColor>{' · API '}</Text>, <Text {...pal.api}>{duracion(acc.duracionApiMs)}</Text>)}
+          </Box>
+        </Box>
+      )
+    }
+
     const llenosCtx = llenos(ahora.porcentaje)
     const anchoEtiqueta = Math.max(ancho(t.sesion), ancho(t.semana))
     const filaLimite = (l: Limite) => {
@@ -862,6 +936,15 @@ function textoReinicio(l: Limite, ahoraMs: number, t: Textos, zona: string) {
     return t.cuenta(cuentaRegresiva(Math.max(0, ms - ahoraMs)), hora)
   }
   return `${t.dias[local.getUTCDay()] ?? ''} ${hora}`
+}
+
+// Only the moment: "8:10 PM" for the 5-hour window, "Mon 10:00 AM" for the weekly one.
+function horaReinicio(l: Limite, t: Textos, zona: string) {
+  const ms = Date.parse(l.resetsAt!)
+  if (Number.isNaN(ms)) return ''
+  const local = new Date(ms + offsetMs(zona, ms))
+  const hora = formatoHora(local.getUTCHours(), local.getUTCMinutes(), t)
+  return l.kind === 'five_hour' ? hora : `${t.dias[local.getUTCDay()] ?? ''} ${hora}`
 }
 
 function formatoHora(h: number, m: number, t: Textos) {

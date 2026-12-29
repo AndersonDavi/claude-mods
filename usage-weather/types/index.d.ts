@@ -11,7 +11,7 @@ export type Acumulado = {
 }
 // First reading of a limit window, to work out the pace of use.
 export type Muestra = { resetsAt: string; t: number; pct: number }
-export type Modo = 'completo' | 'mini' | 'oculto'
+export type Modo = 'completo' | 'medidores' | 'mini' | 'oculto'
 export type Idioma = 'es' | 'en' | 'pt' | 'fr' | 'de' | 'zh' | 'ja' | 'ko'
 export type Tema =
   | 'default' | 'mono' | 'contrast' | 'synthwave' | 'neon'

@@ -49,7 +49,8 @@ Todo es un solo comando. Las palabras pueden ir en cualquier orden; si una no se
 /usage-weather Asia/Tokyo            zona horaria
 /usage-weather America/Bogota es     zona horaria + idioma
 /usage-weather synthwave             tema de color
-/usage-weather mini                  vista de una fila (completo | mini | oculto)
+/usage-weather mini                  vista de una fila (completo | medidores | mini | oculto)
+/usage-weather medidores             tres medidores lado a lado: contexto, sesión de 5 h y semana
 /usage-weather zonas                 lista de zonas horarias
 /usage-weather idiomas               lista de idiomas
 /usage-weather temas                 lista de temas de color

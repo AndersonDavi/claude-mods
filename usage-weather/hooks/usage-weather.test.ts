@@ -96,6 +96,29 @@ describe('usage-weather', () => {
     expect((await comando($, 'full')).text).toContain('Vista: completo')
   })
 
+  test('the meters view: three gauges, their resets and the totals', async ($, on) => {
+    motor(on, { actual: USO }, [])
+    await $.session.start(INICIO)
+    expect((await comando($, 'meters')).text).toContain('Vista: medidores')
+    for (const surface of ['terminal', 'desktop'] as const) {
+      const ui = await $.ui.mount({ plugin: 'usage-weather', surface, component: 'AbovePrompt', props: PROPS(80) })
+      for (const texto of ['Contexto', '13%', '126.0k/1.0M', 'Sesión 5h', '7%', 'reinicia 8:10 pm', 'Semana', '34%', 'reinicia lun 10:00 am', '$1.73', '0s']) {
+        expect(await ui.find({ type: 'Text', text: texto })).toBeDefined()
+      }
+      expect(await ui.find({ type: 'Text', text: /[█░]/ })).toBeUndefined()
+    }
+    // Too narrow for three columns: the full view.
+    expect(await (await dibujar($, 50)).find({ type: 'Text', text: 'Despejado 13%' })).toBeDefined()
+    // The localized word works, and the choice survives a restart.
+    expect((await comando($, 'jauges')).text).toContain('Vista: medidores')
+    await $.session.start(INICIO)
+    expect(await (await dibujar($)).find({ type: 'Text', text: 'reinicia 8:10 pm' })).toBeDefined()
+    for (const tema of ['mono', 'default', 'sunset']) {
+      await comando($, tema)
+      expect(await (await dibujar($)).find({ type: 'Text', text: '34%' })).toBeDefined()
+    }
+  })
+
   test('alerts once at 75% context and at 80% of the 5h limit', async ($, on) => {
     const avisos: string[] = []
     const uso = { actual: USO }
