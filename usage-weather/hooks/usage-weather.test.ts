@@ -119,6 +119,18 @@ describe('usage-weather', () => {
     }
   })
 
+  test('what another mod draws for the row goes at its right end, in every view', async ($, on) => {
+    motor(on, { actual: USO }, [])
+    on('ui.render', { component: 'AbovePrompt', plugin: 'usage-weather' }, () => ({ type: 'Text', props: {}, children: ['OTRO MOD'] }) as never)
+    await $.session.start(INICIO)
+    for (const vista of ['full', 'meters', 'mini']) {
+      await comando($, vista)
+      const ui = await dibujar($)
+      expect(await ui.find({ type: 'Text', text: '$1.73' })).toBeDefined()
+      expect(await ui.findAll({ type: 'Text', text: 'OTRO MOD' })).toHaveLength(1)
+    }
+  })
+
   test('alerts once at 75% context and at 80% of the 5h limit', async ($, on) => {
     const avisos: string[] = []
     const uso = { actual: USO }

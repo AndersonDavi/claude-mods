@@ -13,7 +13,7 @@
 // command.run: /usage-weather [time zone] [language] [full|meters|mini|off] | zones | languages
 
 import { atom, read, update } from 'claude-code'
-import type { EngineInterface, Register, RenderChildren } from 'claude-code'
+import type { EngineInterface, Register, RenderChildren, RenderElement } from 'claude-code'
 
 import type { Acumulado, Ajustes, Idioma, Lectura, Limite, Modo, Muestra, Tema } from '../types'
 
@@ -654,6 +654,16 @@ export const register: Register = on => {
     }
     const t = IDIOMAS[aj.idioma]
     const { Box, Text } = $.ui.resolve(e)
+    // What another mod draws for this row (a small button, say) goes at its right end.
+    const debajo = await next(e).catch(() => undefined)
+    const extra = debajo !== null && typeof debajo === 'object' && 'type' in debajo ? <Box flexShrink={0}>{debajo}</Box> : null
+    const conExtra = (fila: RenderElement) =>
+      extra === null ? fila : (
+        <Box flexDirection="row" alignItems="flex-end" justifyContent="space-between">
+          <Box flexDirection="column" flexShrink={1}>{fila}</Box>
+          {extra}
+        </Box>
+      )
     const ahoraMs = await $.clock.now()
     const columnas = e.props.bodyColumns ?? 80
     const falso = enDemo ? PASOS_DEMO[paso]! : undefined
@@ -693,7 +703,7 @@ export const register: Register = on => {
     const vacio = (n: number) => (e.surface === 'desktop' ? '█' : '░').repeat(n)
 
     if (aj.modo === 'mini') {
-      return (
+      return conExtra(
         <Box flexDirection="row" flexWrap="wrap" paddingX={1}>
           {pieza(<Text {...estiloBanda} bold>{`${banda.icono} ${ahora.porcentaje}%`}</Text>)}
           {pieza(<Text dimColor>{' · '}</Text>, <Text {...pal.costo}>{`$${ahora.usd.toFixed(2)}`}</Text>)}
@@ -750,7 +760,8 @@ export const register: Register = on => {
               </Box>
             ))}
           </Box>
-          <Box flexDirection="row" flexWrap="wrap">
+          <Box flexDirection="row" justifyContent="space-between" alignItems="center">
+          <Box flexDirection="row" flexWrap="wrap" flexShrink={1}>
             {pieza(
               <Text {...pal.costo} bold>{`$${ahora.usd.toFixed(2)}`}</Text>,
               delta >= 0.005 ? <Text {...pal.costo}>{` (+$${delta.toFixed(2)})`}</Text> : null,
@@ -760,6 +771,8 @@ export const register: Register = on => {
               <Text {...estiloCache}>{cachePrincipal === null ? '—' : `${cachePrincipal}%`}</Text>,
             )}
             {pieza(<Text dimColor>{' · API '}</Text>, <Text {...pal.api}>{duracion(acc.duracionApiMs)}</Text>)}
+          </Box>
+          {extra}
           </Box>
         </Box>
       )
@@ -786,7 +799,7 @@ export const register: Register = on => {
       )
     }
 
-    return (
+    return conExtra(
       <Box flexDirection="column" paddingX={1}>
         <Box flexDirection="row" flexWrap="wrap">
           {pieza(
