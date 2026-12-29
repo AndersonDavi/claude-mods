@@ -12,6 +12,8 @@ Español: [README.es.md](README.es.md)
 
 ## What it shows
 
+By default, three gauges side by side (context, 5-hour and weekly limits), each with its bar and its reset, and one line below with cost, cache and API time. `/usage-weather full` switches to the three-row view of the picture above, described here:
+
 | Row | Content |
 |---|---|
 | 1 | Context forecast (Clear < 25%, Cloudy < 50%, Showers < 75%, Storm < 90%, Compact soon ≥ 90%), tokens used / window and a real progress bar; equivalent API cost and the last turn's cost; approximate API time; prompt-cache hit rate of the last turn, with the whole-session rate after Σ when it differs (it drops after /compact or a pause, which is when it costs money; green ≥ 80%, yellow ≥ 50%, red below). |
@@ -50,7 +52,7 @@ Everything is one command. Words can come in any order; one unknown word changes
 /usage-weather America/Bogota es     time zone + language
 /usage-weather synthwave             color theme
 /usage-weather mini                  one-row view (full | meters | mini | off)
-/usage-weather meters                three gauges side by side: context, 5-hour and weekly limits
+/usage-weather meters                three gauges side by side: context, 5-hour and weekly limits (default)
 /usage-weather themes                list color themes
 /usage-weather test                  preview the theme: fake readings from calm to nearly full
 /usage-weather zones                 list time zones

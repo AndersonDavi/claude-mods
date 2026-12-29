@@ -256,10 +256,14 @@ describe('usage-weather', () => {
     await $.session.start(INICIO)
 
     const ui = await dibujar($)
-    expect(await ui.find({ type: 'Text', text: 'Clear 13%' })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: 'Context' })).toBeDefined()
     expect(await ui.find({ type: 'Text', text: 'Session 5h' })).toBeDefined()
-    expect(await ui.find({ type: 'Text', text: 'Despejado' })).toBeUndefined()
-    expect((await comando($, '')).text).toContain('Language: English')
+    expect(await ui.find({ type: 'Text', text: 'Contexto' })).toBeUndefined()
+    const texto = (await comando($, '')).text
+    expect(texto).toContain('Language: English')
+    // The first view is the meters one; a saved choice is kept.
+    expect(texto).toContain('View: meters')
+    expect(await ui.find({ type: 'Text', text: 'Clear 13%' })).toBeUndefined()
   })
 
   test('a first run shows a welcome toast with the settings command, once', async ($, on) => {

@@ -12,6 +12,8 @@ English: [README.md](README.md)
 
 ## Qué muestra
 
+Por defecto, tres medidores lado a lado (contexto, sesión de 5 h y semana), cada uno con su barra y su reinicio, y debajo una línea con costo, caché y tiempo de API. `/usage-weather completo` cambia a la vista de tres filas de la imagen de arriba, que se describe aquí:
+
 | Fila | Contenido |
 |---|---|
 | 1 | Pronóstico del contexto (Despejado < 25%, Nublado < 50%, Lluvia < 75%, Tormenta < 90%, Compacta ya ≥ 90%), tokens usados / ventana y una barra de progreso real; costo equivalente en API y lo que costó el último turno; tiempo aproximado en API; porcentaje de caché del último turno, y tras Σ el de toda la sesión si es distinto (baja tras /compact o una pausa, que es cuando cuesta plata; verde ≥ 80%, amarillo ≥ 50%, rojo por debajo). |
@@ -50,7 +52,7 @@ Todo es un solo comando. Las palabras pueden ir en cualquier orden; si una no se
 /usage-weather America/Bogota es     zona horaria + idioma
 /usage-weather synthwave             tema de color
 /usage-weather mini                  vista de una fila (completo | medidores | mini | oculto)
-/usage-weather medidores             tres medidores lado a lado: contexto, sesión de 5 h y semana
+/usage-weather medidores             tres medidores lado a lado: contexto, sesión de 5 h y semana (por defecto)
 /usage-weather zonas                 lista de zonas horarias
 /usage-weather idiomas               lista de idiomas
 /usage-weather temas                 lista de temas de color

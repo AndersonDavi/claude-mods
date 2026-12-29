@@ -26,7 +26,7 @@ const SESIONES_GUARDADAS = 30
 const RITMO_MIN_MS = 5 * 60_000
 
 const CERO: Acumulado = { duracionApiMs: 0, entrada: 0, cacheLeida: 0, cacheEscrita: 0, turnos: 0 }
-const AJUSTES_INICIALES: Ajustes = { modo: 'completo', idioma: 'en', zona: 'UTC', tema: 'default' }
+const AJUSTES_INICIALES: Ajustes = { modo: 'medidores', idioma: 'en', zona: 'UTC', tema: 'default' }
 
 const lecturas = atom({ plugin: 'usage-weather', key: 'lecturas' } as const, [] as Lectura[])
 const limites = atom({ plugin: 'usage-weather', key: 'limites' } as const, [] as Limite[])
@@ -525,7 +525,7 @@ export const register: Register = on => {
     })
     const guardado = ajustesValidos(await $.store.get('ajustes'))
     const inicial: Ajustes = guardado ?? {
-      modo: 'completo',
+      modo: 'medidores',
       idioma: 'en',
       zona: resolverZona(zonaSistema()) ?? 'UTC',
       tema: 'default',
